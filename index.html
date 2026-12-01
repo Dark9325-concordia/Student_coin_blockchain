@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Montreal Student Coin (MSC) — Final Year Project Demo</title>
+
+  <!-- Plain stylesheet: zero CSS frameworks or build tools required -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Ethers.js v6 loaded directly from CDN so index.html works with zero npm build step -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+  <!-- =======================================================================
+       HEADER: App title and MetaMask wallet connection button
+       ======================================================================= -->
+  <header>
+    <div>
+      <h1>Montreal Student Coin (MSC)</h1>
+      <p class="subtitle">Alumni-funded, ZK-verified, closed-loop campus currency</p>
+    </div>
+    <button id="connectBtn">Connect MetaMask</button>
+  </header>
+
+  <!-- =======================================================================
+       LIVE ON-CHAIN STATS BAR: Reads real-time treasury & wallet balances
+       ======================================================================= -->
+  <section class="stats" aria-label="Live Treasury Statistics">
+    <div class="stat-card">
+      <span>Connected Wallet</span>
+      <strong id="walletAddr">Not connected</strong>
+    </div>
+    <div class="stat-card">
+      <span>Total Donated (CAD)</span>
+      <strong id="totalDonated">—</strong>
+    </div>
+    <div class="stat-card">
+      <span>Available Pool (CAD)</span>
+      <strong id="poolBal">—</strong>
+    </div>
+    <div class="stat-card">
+      <span>Your MSC Balance</span>
+      <strong id="mscBal">—</strong>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       ROLE NAVIGATION TABS: Switch cleanly between the 4 demo personas
+       ======================================================================= -->
+  <nav class="tabs" aria-label="Demo Role Tabs">
+    <button class="tab active" data-tab="alumni">1. Alumni Donate</button>
+    <button class="tab" data-tab="student">2. Student Portal</button>
+    <button class="tab" data-tab="merchant">3. Merchant POS</button>
+    <button class="tab" data-tab="admin">4. University Admin</button>
+  </nav>
+
+  <main>
+    <!-- =====================================================================
+         TAB 1: ALUMNI DONATION (Simulated Card/Interac + Transparent Ledger)
+         ===================================================================== -->
+    <section id="alumni" class="panel active">
+      <h2>Donate CAD to the Alumni Pool</h2>
+      <p>
+        Simulates a Credit Card or Interac e-Transfer donation. Once approved,
+        the CAD deposit is permanently recorded on the transparent Ethereum ledger.
+      </p>
+
+      <div class="row">
+        <input id="donorName" type="text" placeholder="Donor Name (or Anonymous)" value="Concordia Alumni '21" />
+        <input id="donateAmt" type="number" step="0.01" min="1" placeholder="CAD Amount" value="500.00" />
+      </div>
+
+      <div class="row">
+        <input id="cardNumber" type="text" placeholder="Test Card (simulated only)" value="4242 •••• •••• 4242" />
+        <select id="payMethod">
+          <option value="Credit Card">Credit Card (Visa / MC)</option>
+          <option value="Interac e-Transfer">Interac e-Transfer</option>
+        </select>
+        <button id="donateBtn">Pay &amp; Record On-Chain</button>
+      </div>
+
+      <h3>Transparent On-Chain Donation Ledger</h3>
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Donor</th>
+            <th>Method</th>
+            <th>Amount (CAD)</th>
+            <th>Recorded At</th>
+          </tr>
+        </thead>
+        <tbody id="ledgerBody">
+          <tr><td colspan="5">Connect MetaMask to load on-chain donations.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- =====================================================================
+         TAB 2: STUDENT PORTAL (Private ZK Email Verification + Campus Spend)
+         ===================================================================== -->
+    <section id="student" class="panel">
+      <h2>Private Student Verification (ZK Email)</h2>
+      <p>
+        Upload a university <code>.eml</code> file (Concordia, McGill, UdeM, or UQAM).
+        Your email stays private in your browser—only a one-way nullifier hash goes on-chain.
+      </p>
+
+      <!-- Accepts raw email files downloaded via Gmail "Show original" -> "Download original" -->
+      <input id="emlFile" type="file" accept=".eml,.txt" />
+
+      <label class="checkbox">
+        <input id="allowAnyDomain" type="checkbox" />
+        Demo toggle: allow any email domain (for quick testing without a university .eml)
+      </label>
+
+      <!-- Displays local DKIM verification status + private nullifier hash -->
+      <div id="emlPreview" class="code-box">No .eml file loaded yet.</div>
+      <button id="claimBtn" disabled>Verify &amp; Claim $100.00 MSC</button>
+
+      <h3>Spend on Campus Essentials</h3>
+      <p>
+        Payments to an approved campus vendor succeed. Payments to a friend's wallet
+        (or after graduation) are automatically rejected by the smart contract.
+      </p>
+      <div class="row">
+        <input id="payTo" type="text" placeholder="Merchant or recipient wallet (0x...)" />
+        <input id="payAmt" type="number" step="0.01" min="0.01" placeholder="MSC amount" value="15.50" />
+        <button id="payBtn">Pay MSC</button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 3: MERCHANT POS (Redeem collected MSC for 1:1 CAD bank payout)
+         ===================================================================== -->
+    <section id="merchant" class="panel">
+      <h2>Campus Merchant CAD Payouts</h2>
+      <p>
+        Approved campus merchants (cafeterias, bookstores, cafés, printing) burn collected
+        MSC on-chain to authorize a 1:1 CAD payout from the alumni trust.
+      </p>
+      <div class="row">
+        <input id="redeemAmt" type="number" step="0.01" min="0.01" placeholder="MSC amount to redeem" value="15.50" />
+        <button id="redeemBtn">Redeem for CAD Payout</button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 4: UNIVERSITY ADMIN (Approve Vendors + Demo Graduation Expiry)
+         ===================================================================== -->
+    <section id="admin" class="panel">
+      <h2>University Admin Controls</h2>
+      <p>Only the deployer wallet (Contract Owner) can approve vendors or trigger demo graduation.</p>
+
+      <div class="row">
+        <input id="merchantAddr" type="text" placeholder="Campus vendor wallet address (0x...)" />
+        <button id="approveMerchantBtn">Approve Merchant</button>
+      </div>
+
+      <div class="row">
+        <input id="gradStudentAddr" type="text" placeholder="Student wallet address to graduate (0x...)" />
+        <button id="gradBtn" class="secondary">1. Simulate Graduation</button>
+        <button id="reclaimBtn">2. Reclaim Expired MSC</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Live transaction & error feedback console -->
+  <section id="statusLog" class="log">Ready. Connect MetaMask on Sepolia testnet.</section>
+
+  <!-- Minimal vanilla JS application logic -->
+  <script src="app.js"></script>
+</body>
+</html>
